@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { json, urlencoded } from 'express';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
@@ -28,6 +29,11 @@ function isLocalLanOrigin(origin: string) {
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  // Meal images may be sent as base64 data URI.
+  // Increase parser limit to avoid 500 errors on PATCH/POST with generated images.
+  app.use(json({ limit: '10mb' }));
+  app.use(urlencoded({ extended: true, limit: '10mb' }));
+
   const webOrigins = (
     process.env.WEB_ORIGIN ?? 'http://localhost:3000,http://localhost:3001'
   )

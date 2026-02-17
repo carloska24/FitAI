@@ -14,8 +14,8 @@ const MealComposerPanel = dynamic(
     })),
   {
     loading: () => (
-      <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
-        <p className="text-sm text-gray-400">Carregando composer...</p>
+      <section className="fx-neo-panel rounded-2xl p-4">
+        <p className="text-sm text-slate-400">Carregando composer...</p>
       </section>
     ),
   },
@@ -199,6 +199,10 @@ export default function FitnessPage() {
   }, []);
 
   const activeMeals = meals[selectedSession] ?? [];
+  const visibleMeals =
+    activeTab === 'Historico'
+      ? activeMeals.filter((meal) => meal.consumed)
+      : activeMeals.filter((meal) => !meal.consumed);
   const calorieLeft = Math.max(summary.calories.target - summary.calories.consumed, 0);
   const ringOffset = 283 - Math.round((summary.calories.consumed / Math.max(summary.calories.target, 1)) * 283);
 
@@ -315,7 +319,7 @@ export default function FitnessPage() {
   const getMealBadge = (meal: SessionMeal) => {
     if (meal.consumed) return { label: 'Consumida', className: 'bg-green-500/20 text-green-200 border-green-400/30' };
     if ((meal.items ?? []).length >= 3) return { label: 'Combo', className: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/30' };
-    return { label: 'Prato', className: 'bg-white/10 text-gray-200 border-white/20' };
+    return { label: 'Prato', className: 'bg-slate-700/70 text-slate-100 border-slate-500/55' };
   };
 
   useEffect(() => {
@@ -571,7 +575,11 @@ export default function FitnessPage() {
   }
 
   return (
-    <motion.div initial="hidden" animate="show" className="max-w-md mx-auto space-y-4 pb-24">
+    <motion.div
+      initial="hidden"
+      animate="show"
+      className="fx-neo-root max-w-md mx-auto space-y-4 rounded-3xl p-3 pb-24 shadow-[0_24px_42px_-28px_rgba(2,8,23,0.95)]"
+    >
       <div className="flex items-center justify-between px-1">
         <h1 className="bg-linear-to-r from-green-400 to-cyan-400 bg-clip-text text-2xl font-black italic tracking-tighter text-transparent">
           FITNESS & DIET
@@ -583,7 +591,7 @@ export default function FitnessPage() {
       </div>
 
       <motion.section variants={item} className="grid grid-cols-2 gap-4">
-        <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
+        <div className="fx-neo-panel rounded-3xl p-4">
           <div className="relative mx-auto h-28 w-28">
             <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100">
               <circle cx="50" cy="50" r="45" fill="none" stroke="#2A2A2A" strokeWidth="8" />
@@ -601,11 +609,11 @@ export default function FitnessPage() {
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-2xl font-black">{calorieLeft}</span>
-              <span className="text-[10px] uppercase tracking-widest text-gray-400">left</span>
+              <span className="text-[10px] uppercase tracking-widest text-slate-400">left</span>
             </div>
           </div>
         </div>
-        <div className="space-y-3 rounded-3xl border border-white/10 bg-white/5 p-4">
+        <div className="fx-neo-panel space-y-3 rounded-3xl p-4">
           {[
             {
               label: 'Proteina',
@@ -627,11 +635,11 @@ export default function FitnessPage() {
             },
           ].map((macro) => (
             <div key={macro.label}>
-              <div className="mb-1 flex justify-between text-xs text-gray-400">
+              <div className="mb-1 flex justify-between text-xs text-slate-400">
                 <span>{macro.label}</span>
                 <span>{macro.value}</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="fx-neo-inset h-2 overflow-hidden rounded-full">
                 <div className={`h-full ${macro.color}`} style={{ width: macro.width }} />
               </div>
             </div>
@@ -647,10 +655,10 @@ export default function FitnessPage() {
               <button
                 key={session}
                 onClick={() => setSelectedSession(session)}
-                className={`whitespace-nowrap rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wider ${
+                className={`fx-neo-chip whitespace-nowrap px-4 py-2 text-xs font-bold uppercase tracking-wider ${
                   active
-                    ? 'border-green-400/50 bg-green-500/20 text-green-200'
-                    : 'border-white/10 bg-white/5 text-gray-300'
+                    ? 'fx-neo-chip-active'
+                    : ''
                 }`}
               >
                 {session}
@@ -662,11 +670,15 @@ export default function FitnessPage() {
 
       <motion.section variants={item} className="space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-gray-300">Refeicoes da sessao</h3>
-          <span className="text-xs text-gray-500">carrossel</span>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
+            {activeTab === 'Historico' ? 'Historico da sessao' : 'Refeicoes da sessao'}
+          </h3>
+          <span className="text-xs text-slate-400">
+            {activeTab === 'Historico' ? 'consumidas' : 'carrossel'}
+          </span>
         </div>
         <SessionMealsCarousel
-          activeMeals={activeMeals}
+          activeMeals={visibleMeals}
           fallbackMealImage={fallbackMealImage}
           consumingMealId={consumingMealId}
           submittingMeal={submittingMeal}
@@ -731,7 +743,7 @@ export default function FitnessPage() {
 
       <motion.section
         variants={item}
-        className="flex items-center justify-between rounded-2xl border border-blue-500/30 bg-blue-500/10 p-4"
+        className="fx-neo-panel flex items-center justify-between rounded-2xl p-4"
       >
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-blue-500/20 p-2 text-blue-300">
@@ -740,7 +752,7 @@ export default function FitnessPage() {
           <div>
             <p className="text-xl font-black">
               {summary.hydration.current}L{' '}
-              <span className="text-sm font-normal text-gray-500">/ {summary.hydration.target}L</span>
+              <span className="text-sm font-normal text-slate-400">/ {summary.hydration.target}L</span>
             </p>
             <p className="text-xs text-blue-300">Hidratacao em dia</p>
           </div>
@@ -759,7 +771,7 @@ export default function FitnessPage() {
               setAddingHydration(false);
             }
           }}
-          className="rounded-full bg-blue-500 p-2 text-black transition hover:scale-110 disabled:opacity-60"
+          className="fx-neo-btn fx-neo-btn-secondary rounded-full p-2 transition hover:scale-110 disabled:opacity-60"
           disabled={addingHydration}
         >
           <Plus className="h-4 w-4" />
@@ -771,10 +783,10 @@ export default function FitnessPage() {
           <button
             key={tab}
             onClick={() => setActiveTab(tab as 'Hoje' | 'Plano' | 'Compras' | 'Historico')}
-            className={`rounded-xl border px-2 py-2 text-[11px] font-bold uppercase tracking-wider ${
+            className={`fx-neo-chip rounded-xl px-2 py-2 text-[11px] font-bold uppercase tracking-wider ${
               activeTab === tab
-                ? 'border-green-500/40 bg-green-500/15 text-green-200'
-                : 'border-white/10 bg-white/5 text-gray-300'
+                ? 'fx-neo-chip-active'
+                : ''
             }`}
           >
             {tab}
@@ -783,15 +795,15 @@ export default function FitnessPage() {
       </motion.section>
 
       {activeTab === 'Plano' && (
-        <motion.section variants={item} className="rounded-2xl border border-white/10 bg-white/5 p-4">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-gray-300">Plano alimentar</h3>
-          <p className="mt-2 text-sm text-gray-300">Objetivo: bater 2200 kcal com foco em proteina.</p>
+        <motion.section variants={item} className="fx-neo-panel rounded-2xl p-4">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">Plano alimentar</h3>
+          <p className="mt-2 text-sm text-slate-300">Objetivo: bater 2200 kcal com foco em proteina.</p>
         </motion.section>
       )}
       {activeTab === 'Compras' && (
-        <motion.section variants={item} className="rounded-2xl border border-white/10 bg-white/5 p-4">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-gray-300">Lista de compras</h3>
-          <ul className="mt-2 space-y-1 text-sm text-gray-300">
+        <motion.section variants={item} className="fx-neo-panel rounded-2xl p-4">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">Lista de compras</h3>
+          <ul className="mt-2 space-y-1 text-sm text-slate-300">
             <li>- Frango</li>
             <li>- Ovos</li>
             <li>- Arroz</li>
@@ -800,9 +812,9 @@ export default function FitnessPage() {
         </motion.section>
       )}
       {activeTab === 'Historico' && (
-        <motion.section variants={item} className="rounded-2xl border border-white/10 bg-white/5 p-4">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-gray-300">Historico do dia</h3>
-          <p className="mt-2 text-sm text-gray-300">
+        <motion.section variants={item} className="fx-neo-panel rounded-2xl p-4">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">Historico do dia</h3>
+          <p className="mt-2 text-sm text-slate-300">
             Refeicoes consumidas: {activeMeals.filter((meal) => meal.consumed).length}/{activeMeals.length}
           </p>
         </motion.section>

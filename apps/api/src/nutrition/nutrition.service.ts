@@ -2,7 +2,6 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -341,10 +340,20 @@ export class NutritionService {
     if (!diet) {
       const fallback = this.getFallbackSessions();
       (Object.keys(fallback) as SessionKey[]).forEach((session) => {
-        grouped[session] = fallback[session].map((meal) => ({
-          ...meal,
-          consumed: consumedMeals.has(meal.id),
-        }));
+        grouped[session] = fallback[session].map((meal) => {
+          const override = state.mealOverrides[meal.id];
+          return {
+            ...meal,
+            name: override?.name ?? meal.name,
+            items: override?.items ?? meal.items,
+            imageUrl: override?.imageUrl ?? meal.imageUrl,
+            kcal: override?.kcal ?? meal.kcal,
+            protein: override?.protein ?? meal.protein,
+            carbs: override?.carbs ?? meal.carbs,
+            fats: override?.fats ?? meal.fats,
+            consumed: consumedMeals.has(meal.id),
+          };
+        });
       });
     } else {
       for (const meal of diet.meals) {
@@ -436,12 +445,11 @@ export class NutritionService {
     this.validateSession(input.session);
     const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
     if (!geminiApiKey) {
-      throw new ServiceUnavailableException(
-        'GEMINI_API_KEY nao configurada no backend.',
-      );
+      return this.buildHeuristicCombo(input.session, input.prompt);
     }
 
-    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-pro';
+    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+    const timeoutMs = Number(process.env.GEMINI_TIMEOUT_MS ?? 12000);
     const foods = this.foodCatalog[input.session];
     const catalogText = foods
       .map((food) => `${food.id} | ${food.name} | ${food.per100g.kcal}kcal/100g`)
@@ -458,35 +466,15 @@ export class NutritionService {
       catalogText,
     ].join('\n');
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.2,
-            responseMimeType: 'application/json',
-          },
-        }),
-      },
-    );
-
-    if (!response.ok) {
-      throw new ServiceUnavailableException(
-        'Falha ao consultar Gemini para sugestao de combo.',
-      );
-    }
-
-    const raw = (await response.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-    const text = raw.candidates?.[0]?.content?.parts?.[0]?.text;
+    const text = await this.requestGeminiJson({
+      apiKey: geminiApiKey,
+      model,
+      prompt,
+      temperature: 0.2,
+      timeoutMs,
+    });
     if (!text) {
-      throw new BadRequestException('Gemini nao retornou sugestao valida.');
+      return this.buildHeuristicCombo(input.session, input.prompt);
     }
 
     let parsed: {
@@ -496,7 +484,7 @@ export class NutritionService {
     try {
       parsed = JSON.parse(text);
     } catch {
-      throw new BadRequestException('Resposta da IA nao veio em JSON valido.');
+      return this.buildHeuristicCombo(input.session, input.prompt);
     }
 
     const ingredients = (parsed.ingredients ?? [])
@@ -520,9 +508,7 @@ export class NutritionService {
       .slice(0, 10);
 
     if (!ingredients.length) {
-      throw new BadRequestException(
-        'IA nao conseguiu montar combo com itens validos do catalogo.',
-      );
+      return this.buildHeuristicCombo(input.session, input.prompt);
     }
 
     const totals = ingredients.reduce(
@@ -1085,116 +1071,168 @@ export class NutritionService {
     items: string[];
   }) {
     const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
-    if (!geminiApiKey) {
-      return this.buildFallbackMealArt(input.name);
-    }
-    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-pro';
     const normalizedIngredients = this.extractIngredientLabels(input.items);
+    if (!geminiApiKey) {
+      return this.buildFallbackMealImage(input.name, normalizedIngredients);
+    }
+    const model =
+      process.env.GEMINI_IMAGE_MODEL?.trim() || 'gemini-2.5-flash-image';
+    const timeoutMs = Number(process.env.GEMINI_TIMEOUT_MS ?? 12000);
     const ingredientText = normalizedIngredients.length
       ? normalizedIngredients.join(', ')
       : input.items.join(', ');
+    const artStyle =
+      process.env.MEAL_ART_STYLE?.trim() ||
+      'editorial food illustration, premium app artwork, semi-realistic';
     const prompt = [
-      'You are an expert food illustrator for a fitness app.',
-      'Return ONLY valid JSON, no markdown, no explanations.',
-      'Required JSON schema:',
-      '{"ingredientsUsed":["string"],"svg":"<svg ... </svg>"}',
-      'Rules:',
-      '- The dish must represent ONLY the provided ingredients (no unrelated foods).',
-      '- Use a realistic top-view plated meal style, not abstract art.',
-      '- Include a subtle label text in the SVG with 2-4 main ingredients from the list.',
-      '- Artboard must be exactly 512x512.',
-      '- Do not include copyrighted logos.',
+      'Generate ONE realistic plated dish image for a fitness app.',
+      'The image must faithfully represent ONLY these ingredients.',
+      'Do not add unrelated foods, garnishes, logos, labels or text.',
+      'Style: premium food photography + artistic lighting.',
+      'Camera: 3/4 top-down angle, centered plate composition.',
+      'High detail, natural ingredient color and texture.',
+      'Output: final image only.',
+      `Style direction: ${artStyle}.`,
       `Dish name: ${input.name}`,
       `Session: ${input.session}`,
       `Allowed ingredients: ${ingredientText}`,
     ].join('\n');
 
+    const generatedImage = await this.requestGeminiImageDataUri({
+      apiKey: geminiApiKey,
+      model,
+      prompt,
+      timeoutMs,
+    });
+    if (generatedImage) {
+      return generatedImage;
+    }
+    return this.buildFallbackMealImage(input.name, normalizedIngredients);
+  }
+
+  private async requestGeminiJson(input: {
+    apiKey: string;
+    model: string;
+    prompt: string;
+    temperature: number;
+    timeoutMs: number;
+  }) {
+    const timeoutMs = Math.max(1500, input.timeoutMs);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
     try {
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${input.model}:generateContent?key=${input.apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            contents: [{ role: 'user', parts: [{ text: input.prompt }] }],
             generationConfig: {
-              temperature: 0.25,
+              temperature: input.temperature,
               responseMimeType: 'application/json',
             },
           }),
         },
       );
+
       if (!response.ok) {
-        return this.buildFallbackMealArt(input.name);
+        return null;
       }
+
       const payload = (await response.json()) as {
         candidates?: Array<{
           content?: { parts?: Array<{ text?: string }> };
         }>;
       };
-      const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-      if (!rawText) {
-        return this.buildFallbackMealArt(input.name, normalizedIngredients);
-      }
-      const cleaned = rawText
-        .replace(/^```svg\s*/i, '')
-        .replace(/^```\s*/i, '')
-        .replace(/```$/i, '')
-        .trim();
-
-      let parsed: { ingredientsUsed?: string[]; svg?: string } | null = null;
-      try {
-        parsed = JSON.parse(cleaned) as { ingredientsUsed?: string[]; svg?: string };
-      } catch {
-        parsed = null;
-      }
-
-      const svg = parsed?.svg?.trim();
-      if (!svg || !svg.startsWith('<svg')) {
-        return this.buildFallbackMealArt(input.name, normalizedIngredients);
-      }
-
-      const declaredIngredients = Array.isArray(parsed?.ingredientsUsed)
-        ? parsed!.ingredientsUsed
-            .map((item) => item.trim().toLowerCase())
-            .filter(Boolean)
-        : [];
-      const expectedIngredients = normalizedIngredients.map((item) =>
-        item.toLowerCase(),
-      );
-      const overlap = declaredIngredients.filter((item) =>
-        expectedIngredients.some(
-          (expected) => expected === item || expected.includes(item) || item.includes(expected),
-        ),
-      ).length;
-      const minimumOverlap = expectedIngredients.length >= 3 ? 2 : 1;
-
-      // Enforce ingredient alignment; when uncertain, prefer deterministic fallback.
-      if (expectedIngredients.length > 0 && overlap < minimumOverlap) {
-        return this.buildFallbackMealArt(input.name, normalizedIngredients);
-      }
-      return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+      return payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
     } catch {
-      return this.buildFallbackMealArt(input.name, normalizedIngredients);
+      return null;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
-  private buildFallbackMealArt(name: string, ingredients: string[] = []) {
-    const title = name
-      .slice(0, 18)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-    const ingredientLine = ingredients
-      .slice(0, 3)
-      .join(' • ')
-      .slice(0, 54)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-    const icon = this.pickMealEmoji(name, ingredients);
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop stop-color='#0b1220'/><stop offset='1' stop-color='#065f46'/></linearGradient></defs><rect width='100%' height='100%' rx='32' fill='url(#g)'/><circle cx='256' cy='220' r='115' fill='#111827' stroke='#34d399' stroke-width='8'/><text x='256' y='232' text-anchor='middle' font-size='110'>${icon}</text><text x='256' y='385' text-anchor='middle' font-family='Arial' font-size='26' fill='#d1fae5'>${title}</text><text x='256' y='420' text-anchor='middle' font-family='Arial' font-size='16' fill='#a7f3d0'>${ingredientLine || 'Ingredientes do prato'}</text></svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  private async requestGeminiImageDataUri(input: {
+    apiKey: string;
+    model: string;
+    prompt: string;
+    timeoutMs: number;
+  }) {
+    const timeoutMs = Math.max(1500, input.timeoutMs);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${input.model}:generateContent?key=${input.apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: input.prompt }] }],
+            generationConfig: {
+              responseModalities: ['TEXT', 'IMAGE'],
+            },
+          }),
+        },
+      );
+      if (!response.ok) {
+        return null;
+      }
+
+      const payload = (await response.json()) as {
+        candidates?: Array<{
+          content?: {
+            parts?: Array<{
+              inlineData?: { mimeType?: string; data?: string };
+              inline_data?: { mime_type?: string; data?: string };
+            }>;
+          };
+        }>;
+      };
+
+      const parts = payload.candidates?.[0]?.content?.parts ?? [];
+      for (const part of parts) {
+        const camel = part.inlineData;
+        const snake = part.inline_data;
+        const mimeType = camel?.mimeType || snake?.mime_type || '';
+        const data = camel?.data || snake?.data || '';
+        if (mimeType.startsWith('image/') && data) {
+          return `data:${mimeType};base64,${data}`;
+        }
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private buildFallbackMealImage(name: string, ingredients: string[] = []) {
+    const normalizedWanted = ingredients.map((item) =>
+      this.normalizeFoodName(item),
+    );
+    const allFoods = Object.values(this.foodCatalog).flat();
+    const matched = allFoods.find((food) => {
+      const candidate = this.normalizeFoodName(food.name);
+      return normalizedWanted.some(
+        (wanted) =>
+          candidate === wanted ||
+          candidate.includes(wanted) ||
+          wanted.includes(candidate),
+      );
+    });
+    if (matched) {
+      return this.getFoodImageUrl(matched.id, matched.name);
+    }
+    return `https://source.unsplash.com/1024x1024/?${encodeURIComponent(
+      `${name} plated meal`,
+    )}`;
   }
 
   private extractIngredientLabels(items: string[]) {
@@ -1204,19 +1242,86 @@ export class NutritionService {
       .slice(0, 10);
   }
 
-  private pickMealEmoji(name: string, ingredients: string[]) {
-    const haystack = `${name} ${ingredients.join(' ')}`.toLowerCase();
-    if (haystack.includes('frango') || haystack.includes('chicken')) return '🍗';
-    if (haystack.includes('peixe') || haystack.includes('tilapia') || haystack.includes('salmao')) return '🐟';
-    if (haystack.includes('ovo') || haystack.includes('omelete')) return '🍳';
-    if (haystack.includes('banana') || haystack.includes('maca') || haystack.includes('fruta')) return '🍎';
-    if (haystack.includes('arroz') || haystack.includes('batata') || haystack.includes('aveia')) return '🍚';
-    return '🥗';
+  private async buildHeuristicCombo(session: SessionKey, prompt: string) {
+    const foods = this.foodCatalog[session];
+    const text = prompt.toLowerCase();
+    const proteinFocused =
+      text.includes('proteina') ||
+      text.includes('protein') ||
+      text.includes('pos treino') ||
+      text.includes('pós treino');
+    const lightFocused =
+      text.includes('leve') ||
+      text.includes('light') ||
+      text.includes('cut') ||
+      text.includes('deficit') ||
+      text.includes('déficit');
+
+    const ranked = [...foods].sort((a, b) => {
+      const proteinDelta = b.per100g.protein - a.per100g.protein;
+      const kcalDelta = a.per100g.kcal - b.per100g.kcal;
+      if (proteinFocused) return proteinDelta || kcalDelta;
+      if (lightFocused) return kcalDelta || proteinDelta;
+      return proteinDelta;
+    });
+
+    const picked = ranked.slice(0, Math.min(3, ranked.length));
+    const gramsBase = proteinFocused ? [150, 120, 100] : [120, 100, 80];
+    const ingredients = picked.map((food, index) => {
+      const grams = gramsBase[index] ?? 80;
+      return {
+        foodId: food.id,
+        name: food.name,
+        imageUrl: this.getFoodImageUrl(food.id, food.name),
+        grams,
+        kcal: Math.round((food.per100g.kcal * grams) / 100),
+        protein: Math.round((food.per100g.protein * grams) / 100),
+        carbs: Math.round((food.per100g.carbs * grams) / 100),
+        fats: Math.round((food.per100g.fats * grams) / 100),
+      };
+    });
+
+    const totals = ingredients.reduce(
+      (acc, item) => {
+        acc.kcal += item.kcal;
+        acc.protein += item.protein;
+        acc.carbs += item.carbs;
+        acc.fats += item.fats;
+        return acc;
+      },
+      { kcal: 0, protein: 0, carbs: 0, fats: 0 },
+    );
+
+    const name = proteinFocused
+      ? `Combo Proteico ${session}`
+      : lightFocused
+        ? `Combo Leve ${session}`
+        : `Combo ${session}`;
+    const mealImageUrl = await this.generateMealArtDataUri({
+      session,
+      name,
+      items: ingredients.map((item) => `${item.name} (${item.grams}g)`),
+    });
+
+    return {
+      name,
+      ingredients,
+      totals,
+      mealImageUrl,
+    };
   }
 
   private getFoodImageUrl(foodId: string, foodName: string) {
     const known = this.foodImageById[foodId];
     if (known) return known;
     return `https://source.unsplash.com/600x600/?${encodeURIComponent(foodName + ' food')}`;
+  }
+
+  private normalizeFoodName(value: string) {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
   }
 }

@@ -24,3 +24,116 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.fx-neo-root {
+  --neo-bg: #0a111c;
+  --neo-surface: #131d2b;
+  --neo-surface-2: #0f1723;
+  --neo-text: #dbe7f7;
+  --neo-muted: #7f93af;
+  --neo-accent: #34d399;
+  --neo-accent-2: #38bdf8;
+  --neo-danger: #fb7185;
+  --neo-shadow-dark: rgba(3, 8, 15, 0.9);
+  --neo-shadow-light: rgba(58, 77, 104, 0.32);
+  color: var(--neo-text);
+  background:
+    radial-gradient(70% 50% at 8% -2%, rgba(52, 211, 153, 0.16), transparent 55%),
+    radial-gradient(60% 45% at 96% 2%, rgba(56, 189, 248, 0.15), transparent 58%),
+    linear-gradient(160deg, #08101a 0%, #0a111c 46%, #0d1623 100%);
+  border: 1px solid rgba(140, 173, 219, 0.08);
+}
+
+.fx-neo-panel {
+  background: linear-gradient(165deg, var(--neo-surface), var(--neo-surface-2));
+  border: 1px solid rgba(138, 170, 218, 0.12);
+  box-shadow:
+    -10px -10px 24px -18px var(--neo-shadow-light),
+    12px 12px 24px -18px var(--neo-shadow-dark),
+    inset 0 1px 0 rgba(190, 215, 248, 0.09);
+}
+
+.fx-neo-inset {
+  background: linear-gradient(180deg, rgba(8, 13, 21, 0.9), rgba(14, 21, 32, 0.85));
+  border: 1px solid rgba(138, 170, 218, 0.1);
+  box-shadow:
+    inset 6px 6px 12px -10px rgba(0, 0, 0, 0.8),
+    inset -4px -4px 10px -10px rgba(101, 132, 173, 0.35);
+}
+
+.fx-neo-chip {
+  border-radius: 9999px;
+  border: 1px solid rgba(138, 170, 218, 0.18);
+  background: linear-gradient(180deg, rgba(27, 40, 58, 0.95), rgba(17, 27, 40, 0.92));
+  color: var(--neo-muted);
+  box-shadow:
+    -6px -6px 14px -12px var(--neo-shadow-light),
+    8px 8px 14px -12px var(--neo-shadow-dark);
+}
+
+.fx-neo-chip-active {
+  color: #e9fff7;
+  border-color: rgba(52, 211, 153, 0.55);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.28), rgba(16, 185, 129, 0.15));
+  box-shadow:
+    0 0 0 1px rgba(52, 211, 153, 0.28),
+    0 10px 20px -14px rgba(16, 185, 129, 0.8);
+}
+
+.fx-neo-input {
+  border: 1px solid rgba(138, 170, 218, 0.14);
+  background: linear-gradient(180deg, rgba(8, 13, 21, 0.95), rgba(14, 21, 32, 0.9));
+  color: var(--neo-text);
+  box-shadow:
+    inset 6px 6px 12px -10px rgba(0, 0, 0, 0.85),
+    inset -4px -4px 10px -10px rgba(101, 132, 173, 0.3);
+}
+
+.fx-neo-input::placeholder {
+  color: #667992;
+}
+
+.fx-neo-btn {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(138, 170, 218, 0.16);
+  background: linear-gradient(180deg, rgba(33, 48, 69, 0.98), rgba(18, 28, 41, 0.95));
+  color: var(--neo-text);
+  box-shadow:
+    -6px -6px 14px -12px var(--neo-shadow-light),
+    8px 8px 16px -12px var(--neo-shadow-dark),
+    inset 0 1px 0 rgba(190, 215, 248, 0.1);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.fx-neo-btn:hover {
+  filter: brightness(1.06);
+}
+
+.fx-neo-btn:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 8px 8px 16px -14px rgba(0, 0, 0, 0.85),
+    inset -6px -6px 14px -14px rgba(101, 132, 173, 0.4);
+}
+
+.fx-neo-btn-primary {
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #012e22;
+  background: linear-gradient(180deg, #6ee7b7 0%, #34d399 58%, #10b981 100%);
+  box-shadow:
+    0 12px 22px -16px rgba(16, 185, 129, 0.85),
+    inset 0 1px 0 rgba(236, 253, 245, 0.85);
+}
+
+.fx-neo-btn-secondary {
+  border-color: rgba(56, 189, 248, 0.42);
+  color: #dff7ff;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.32), rgba(14, 116, 144, 0.25));
+}
+
+.fx-neo-btn-danger {
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #ffdce3;
+  background: linear-gradient(180deg, rgba(251, 113, 133, 0.28), rgba(190, 24, 93, 0.2));
+}
