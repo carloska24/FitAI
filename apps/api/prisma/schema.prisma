@@ -1,0 +1,166 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Enums
+enum Role {
+  USER
+  TRAINER
+  ADMIN
+}
+
+enum Goal {
+  HYPERTROPHY
+  WEIGHT_LOSS
+  PERFORMANCE
+  RECOMPOSITION
+}
+
+// User & Profile
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  name          String
+  role          Role      @default(USER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  profile       Profile?
+  workouts      Workout[]
+  diets         Diet[]
+  exerciseLogs  ExerciseLog[]
+  checkIns      CheckIn[]
+}
+
+model Profile {
+  id            String    @id @default(uuid())
+  userId        String    @unique
+  weight        Float
+  height        Float
+  bodyFat       Float?
+  goal          Goal
+  measurements  Json?     // { chest: number, arm: number, leg: number, ... }
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id])
+}
+
+// Workout System
+model Workout {
+  id          String        @id @default(uuid())
+  userId      String
+  name        String
+  isActive    Boolean       @default(true)
+  validFrom   DateTime      @default(now())
+  validUntil  DateTime?
+  version     Int           @default(1)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  user        User          @relation(fields: [userId], references: [id])
+  days        WorkoutDay[]
+}
+
+model WorkoutDay {
+  id          String            @id @default(uuid())
+  workoutId   String
+  name        String            // e.g., "Leg Day", "Push A"
+  exercises   WorkoutExercise[]
+
+  workout     Workout           @relation(fields: [workoutId], references: [id])
+}
+
+model WorkoutExercise {
+  id              String    @id @default(uuid())
+  workoutDayId    String
+  exerciseName    String
+  targetSets      Int
+  targetRepsMin   Int
+  targetRepsMax   Int
+  targetLoad      Float?
+  restSeconds     Int?
+  
+  workoutDay      WorkoutDay @relation(fields: [workoutDayId], references: [id])
+  logs            ExerciseLog[]
+}
+
+model ExerciseLog {
+  id                String    @id @default(uuid())
+  userId            String
+  exerciseId        String?   // Optional linkage to planned exercise
+  exerciseName      String    // Snapshot in case plan changes
+  setNumber         Int
+  loadPerformed     Float
+  repsPerformed     Int
+  performedAt       DateTime  @default(now())
+  isSynced          Boolean   @default(false)
+  
+  user              User             @relation(fields: [userId], references: [id])
+  plannedExercise   WorkoutExercise? @relation(fields: [exerciseId], references: [id])
+}
+
+// Diet System (Simplified for MVP)
+model Diet {
+  id          String    @id @default(uuid())
+  userId      String
+  name        String
+  calories    Int
+  protein     Int
+  carbs       Int
+  fat         Int
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user        User      @relation(fields: [userId], references: [id])
+  meals       Meal[]
+}
+
+model Meal {
+  id          String      @id @default(uuid())
+  dietId      String
+  name        String      // e.g., "Breakfast", "Lunch"
+  time        String?     // e.g., "08:00"
+  items       MealItem[]
+
+  diet        Diet        @relation(fields: [dietId], references: [id])
+}
+
+model MealItem {
+  id          String    @id @default(uuid())
+  mealId      String
+  name        String
+  quantity    String    // e.g., "100g", "1 unit"
+  calories    Int?
+  protein     Int?
+  carbs       Int?
+  fat         Int?
+
+  meal        Meal      @relation(fields: [mealId], references: [id])
+}
+
+// Tracking
+model CheckIn {
+  id            String    @id @default(uuid())
+  userId        String
+  date          DateTime  @default(now())
+  sleepQuality  Int?      // 1-5
+  energyLevel   Int?      // 1-5
+  trained       Boolean   @default(false)
+  notes         String?
+
+  user          User      @relation(fields: [userId], references: [id])
+}
