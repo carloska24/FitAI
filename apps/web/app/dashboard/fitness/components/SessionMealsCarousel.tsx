@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown, Sparkles, Trash2, UtensilsCrossed } from 'lucide-react';
+import { Check, Sparkles, Trash2, UtensilsCrossed } from 'lucide-react';
 
 type SessionMeal = {
   id: string;
@@ -69,11 +69,57 @@ export function SessionMealsCarousel({
         const badge = getMealBadge(meal);
         const isEditingThisMeal = editingMealId === meal.id;
         const ingredientsCount = meal.items?.length ?? 0;
+        const macroCards = [
+          {
+            key: 'kcal',
+            label: 'Calorias',
+            short: 'K',
+            value: meal.kcal,
+            accent: 'from-amber-200/30 via-amber-200/5 to-transparent',
+            labelColor: 'text-amber-100/80',
+            shortClass:
+              'border-amber-100/35 bg-amber-100/10 text-amber-50 shadow-[inset_0_0_18px_rgba(251,191,36,0.08)]',
+            valueClass: 'text-amber-100 drop-shadow-[0_0_10px_rgba(251,191,36,0.25)]',
+          },
+          {
+            key: 'protein',
+            label: 'Proteina',
+            short: 'P',
+            value: meal.protein,
+            accent: 'from-emerald-200/30 via-emerald-200/5 to-transparent',
+            labelColor: 'text-emerald-100/80',
+            shortClass:
+              'border-emerald-100/35 bg-emerald-100/10 text-emerald-50 shadow-[inset_0_0_18px_rgba(16,185,129,0.08)]',
+            valueClass: 'text-emerald-100 drop-shadow-[0_0_10px_rgba(16,185,129,0.28)]',
+          },
+          {
+            key: 'carbs',
+            label: 'Carbo',
+            short: 'C',
+            value: meal.carbs,
+            accent: 'from-cyan-200/30 via-cyan-200/5 to-transparent',
+            labelColor: 'text-cyan-100/80',
+            shortClass:
+              'border-cyan-100/35 bg-cyan-100/10 text-cyan-50 shadow-[inset_0_0_18px_rgba(34,211,238,0.08)]',
+            valueClass: 'text-cyan-100 drop-shadow-[0_0_10px_rgba(34,211,238,0.28)]',
+          },
+          {
+            key: 'fats',
+            label: 'Gordura',
+            short: 'G',
+            value: meal.fats,
+            accent: 'from-rose-200/30 via-rose-200/5 to-transparent',
+            labelColor: 'text-rose-100/80',
+            shortClass:
+              'border-rose-100/35 bg-rose-100/10 text-rose-50 shadow-[inset_0_0_18px_rgba(244,63,94,0.08)]',
+            valueClass: 'text-rose-100 drop-shadow-[0_0_10px_rgba(244,63,94,0.25)]',
+          },
+        ];
 
         return (
           <article
             key={meal.id}
-            className="fx-neo-panel w-full min-w-full snap-center overflow-hidden rounded-[22px] border border-white/10 p-0"
+            className="fx-neo-panel w-full min-w-full snap-center overflow-hidden rounded-[22px] border border-white/12 bg-black p-0 shadow-[0_24px_60px_-35px_rgba(0,0,0,0.98)]"
           >
             <div className="relative">
               <img
@@ -84,52 +130,64 @@ export function SessionMealsCarousel({
                   e.currentTarget.src = fallbackMealImage;
                 }}
               />
-              <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/30 to-black/10" />
+              <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/42 to-black/20" />
               <div className="absolute left-3 top-3">
                 <span
-                  className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] ${badge.className}`}
+                  className={`rounded-full border border-cyan-200/35 bg-[#06101f]/84 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-cyan-100 shadow-[0_8px_18px_-14px_rgba(6,182,212,0.8)] backdrop-blur-xs ${badge.className}`}
                 >
                   {badge.label}
                 </span>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 p-4">
-                <h4 className="text-[35px] leading-[0.9] font-black tracking-[-0.03em] text-white drop-shadow-lg">
-                  {meal.name}
-                </h4>
-              </div>
             </div>
 
-            <section className="border-y border-white/10 bg-[#071221]/88">
-              <div className="grid grid-cols-4 divide-x divide-white/10 text-center">
-                <div className="py-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">K</p>
-                  <p className="text-xl font-black text-slate-100">{meal.kcal}</p>
-                </div>
-                <div className="py-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">P</p>
-                  <p className="text-xl font-black text-slate-100">{meal.protein}</p>
-                </div>
-                <div className="py-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">C</p>
-                  <p className="text-xl font-black text-slate-100">{meal.carbs}</p>
-                </div>
-                <div className="py-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">G</p>
-                  <p className="text-xl font-black text-slate-100">{meal.fats}</p>
-                </div>
+            <section className="border-y border-white/12 bg-black">
+              <div className="grid grid-cols-4">
+                {macroCards.map((macro, index) => (
+                  <div
+                    key={`${meal.id}-${macro.key}`}
+                    className={`relative px-1.5 py-2 text-center ${
+                      index < macroCards.length - 1
+                        ? 'after:absolute after:right-0 after:top-2 after:h-[78%] after:w-px after:bg-linear-to-b after:from-transparent after:via-white/16 after:to-transparent'
+                        : ''
+                    }`}
+                  >
+                    <div
+                      className={`pointer-events-none absolute inset-x-2 top-0 h-10 bg-linear-to-b ${macro.accent}`}
+                    />
+                    <p
+                      className={`relative inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.16em] ${macro.labelColor}`}
+                    >
+                      <span className="h-px w-3.5 bg-white/25" />
+                      {macro.label}
+                    </p>
+                    <div className="relative mt-2 flex justify-center">
+                      <span
+                        className={`inline-flex min-w-7 items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-[0.22em] ${macro.shortClass}`}
+                      >
+                        {macro.short}
+                      </span>
+                    </div>
+                    <p className={`relative mt-1 text-[27px] leading-none font-black ${macro.valueClass}`}>
+                      {macro.value}
+                    </p>
+                  </div>
+                ))}
               </div>
             </section>
 
-            <details className="mx-3 mt-1">
+            <details className="group mx-3 mt-1">
               <summary className="list-none cursor-pointer">
                 <div className="relative py-3">
                   <div className="h-px bg-white/12" />
-                  <span className="absolute left-1/2 top-1/2 inline-flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-300/45 bg-[#071221] text-emerald-300 shadow-[0_0_0_3px_rgba(7,18,33,1)] transition group-open:rotate-180">
-                    <ChevronDown className="h-4 w-4" />
+                  <span className="fx-relief-btn fx-relief-btn-expand absolute left-1/2 top-1/2 inline-flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full p-0">
+                    <span
+                      aria-hidden="true"
+                      className="block h-6 w-6 bg-[url('/textures/icon-expand-3d-crystal.svg?v=1')] bg-contain bg-center bg-no-repeat transition-transform duration-200 group-open:rotate-180"
+                    />
                   </span>
                 </div>
               </summary>
-              <div className="rounded-lg border border-white/10 bg-linear-to-b from-[#08182f]/95 to-[#050d1a]/95 p-3">
+              <div className="rounded-lg border border-white/12 bg-black p-3">
                 <div className="mb-2.5 flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase tracking-widest text-slate-300">
                     Ingredientes do combo
@@ -170,7 +228,7 @@ export function SessionMealsCarousel({
               </div>
             </details>
 
-            <div className="mx-3 mt-3 mb-3 grid grid-cols-3 gap-2">
+            <div className="mx-3 mt-1 mb-2 grid grid-cols-3 gap-2">
               <button
                 onClick={() => onConsume(meal)}
                 title={
@@ -187,14 +245,14 @@ export function SessionMealsCarousel({
                       ? 'Salvando consumo'
                       : 'Consumir refeicao'
                 }
-                className="rounded-lg border border-emerald-300/30 bg-linear-to-b from-emerald-200 to-emerald-400 px-3 py-3 text-emerald-950 transition hover:brightness-105 disabled:opacity-60"
+                className="fx-relief-btn fx-relief-btn-consume mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full p-0 disabled:opacity-60"
                 disabled={consumingMealId === meal.id || meal.consumed}
               >
                 <span className="flex items-center justify-center">
                   {meal.consumed ? (
-                    <Check className="h-5 w-5" />
+                    <Check className="h-6 w-6" />
                   ) : (
-                    <UtensilsCrossed className="h-5 w-5" />
+                    <UtensilsCrossed className="h-6 w-6" />
                   )}
                 </span>
               </button>
@@ -203,23 +261,23 @@ export function SessionMealsCarousel({
                 onClick={() => onToggleEdit(meal)}
                 title={isEditingThisMeal ? 'Fechar edicao' : 'Modificar prato'}
                 aria-label={isEditingThisMeal ? 'Fechar edicao' : 'Modificar prato'}
-                className={`rounded-lg border px-3 py-3 text-slate-100 transition hover:bg-white/12 ${
+                className={`fx-relief-btn fx-relief-btn-edit mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full p-0 ${
                   isEditingThisMeal
-                    ? 'border-slate-200/40 bg-white/12'
-                    : 'border-slate-300/20 bg-white/3'
+                    ? 'brightness-110'
+                    : ''
                 }`}
               >
-                <Sparkles className="h-5 w-5" />
+                <Sparkles className="h-6 w-6" />
               </button>
 
               <button
                 onClick={() => onRemove(meal)}
                 title="Jogar prato no lixo"
                 aria-label="Jogar prato no lixo"
-                className="rounded-lg border border-rose-200/25 bg-rose-900/20 px-3 py-3 text-rose-100 transition hover:bg-rose-900/35 disabled:opacity-60"
+                className="fx-relief-btn fx-relief-btn-remove mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full p-0 disabled:opacity-60"
                 disabled={submittingMeal}
               >
-                <Trash2 className="h-5 w-5" />
+                <Trash2 className="h-6 w-6" />
               </button>
             </div>
           </article>

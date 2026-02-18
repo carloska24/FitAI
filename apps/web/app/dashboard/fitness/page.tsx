@@ -655,9 +655,9 @@ export default function FitnessPage() {
               <button
                 key={session}
                 onClick={() => setSelectedSession(session)}
-                className={`fx-neo-chip whitespace-nowrap px-4 py-2 text-xs font-bold uppercase tracking-wider ${
+                className={`fx-relief-chip inline-flex h-9 w-[84px] shrink-0 items-center justify-center overflow-hidden whitespace-nowrap px-0 text-[11px] font-bold uppercase tracking-[0.08em] ${
                   active
-                    ? 'fx-neo-chip-active'
+                    ? 'fx-relief-chip-active'
                     : ''
                 }`}
               >

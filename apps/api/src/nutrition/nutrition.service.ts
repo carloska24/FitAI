@@ -1087,7 +1087,9 @@ export class NutritionService {
     const prompt = [
       'Generate ONE realistic plated dish image for a fitness app.',
       'The image must faithfully represent ONLY these ingredients.',
-      'Do not add unrelated foods, garnishes, logos, labels or text.',
+      'Do not add unrelated foods, garnishes, logos or labels.',
+      'Absolutely no text anywhere in the image.',
+      'No letters, words, typography, watermark, handwriting, captions or symbols.',
       'Style: premium food photography + artistic lighting.',
       'Camera: 3/4 top-down angle, centered plate composition.',
       'High detail, natural ingredient color and texture.',
