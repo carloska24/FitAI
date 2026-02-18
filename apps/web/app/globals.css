@@ -38,10 +38,10 @@ body {
   --neo-shadow-light: rgba(58, 77, 104, 0.32);
   color: var(--neo-text);
   background:
-    radial-gradient(70% 50% at 8% -2%, rgba(52, 211, 153, 0.16), transparent 55%),
-    radial-gradient(60% 45% at 96% 2%, rgba(56, 189, 248, 0.15), transparent 58%),
-    linear-gradient(160deg, #08101a 0%, #0a111c 46%, #0d1623 100%),
-    url('/textures/app-material-soft-color.png?v=1');
+    radial-gradient(75% 55% at 10% -4%, rgba(148, 163, 184, 0.09), transparent 58%),
+    radial-gradient(62% 48% at 94% 4%, rgba(56, 189, 248, 0.08), transparent 58%),
+    linear-gradient(160deg, #030508 0%, #05080d 48%, #020409 100%),
+    url('/textures/app-material-soft-black.png?v=1');
   background-size:
     auto,
     auto,
@@ -58,11 +58,11 @@ body {
     no-repeat,
     no-repeat;
   background-blend-mode:
-    screen,
-    screen,
+    soft-light,
+    soft-light,
     normal,
-    soft-light;
-  border: 1px solid rgba(140, 173, 219, 0.08);
+    multiply;
+  border: 1px solid rgba(148, 163, 184, 0.12);
 }
 
 .fx-neo-panel {
