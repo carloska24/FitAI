@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -11,6 +11,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const hideHeaderOnFitness = pathname.includes('/dashboard/fitness');
 
   return (
     <div className="min-h-screen bg-black text-white p-4 pb-20 overflow-x-hidden selection:bg-cyan-500/30">
@@ -24,23 +25,25 @@ export default function DashboardLayout({
       </div>
 
       {/* Header */}
-      <header className="fixed top-0 left-0 w-full z-50 p-4 flex items-center justify-between bg-black/50 backdrop-blur-md border-b border-white/5">
-         <Link href="/hub" className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
+      {!hideHeaderOnFitness && (
+        <header className="fixed top-0 left-0 w-full z-50 p-4 flex items-center justify-between bg-black/50 backdrop-blur-md border-b border-white/5">
+          <Link href="/hub" className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
             <ArrowLeft className="w-5 h-5" />
             <span className="text-sm font-medium">HUB</span>
-         </Link>
-         
-         <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-gray-700 to-gray-900 border border-white/10" />
-         </div>
-      </header>
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-linear-to-tr from-gray-700 to-gray-900 border border-white/10" />
+          </div>
+        </header>
+      )}
 
       {/* Main Content */}
       <motion.main
          initial={{ opacity: 0, x: 20 }}
          animate={{ opacity: 1, x: 0 }}
          transition={{ duration: 0.4 }}
-         className="relative z-10 pt-20"
+         className={`relative z-10 ${hideHeaderOnFitness ? 'pt-0' : 'pt-20'}`}
       >
         {children}
       </motion.main>

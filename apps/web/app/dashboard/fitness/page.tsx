@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import { Flame, Droplets, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeft, Flame, Droplets, Plus } from 'lucide-react';
 import { deleteJson, getJson, patchJson, postJson } from '../../../lib/api';
 import { SessionMealsCarousel } from './components/SessionMealsCarousel';
 
@@ -578,8 +579,19 @@ export default function FitnessPage() {
     <motion.div
       initial="hidden"
       animate="show"
-      className="fx-neo-root max-w-md mx-auto space-y-4 rounded-3xl p-3 pb-24 shadow-[0_24px_42px_-28px_rgba(2,8,23,0.95)]"
+      className="fx-neo-root max-w-md mx-auto space-y-4 rounded-3xl p-3 pt-4 pb-24 shadow-[0_24px_42px_-28px_rgba(2,8,23,0.95)]"
     >
+      <div className="flex items-center justify-between px-1">
+        <Link
+          href="/hub"
+          className="fx-neo-inset inline-flex h-10 items-center gap-2 rounded-full px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-200 transition hover:text-white"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Hub
+        </Link>
+        <div className="h-9 w-9 rounded-full border border-white/12 bg-linear-to-tr from-slate-700/50 to-slate-900/80 shadow-[0_0_0_1px_rgba(148,163,184,0.15)]" />
+      </div>
+
       <div className="flex items-center justify-between px-1">
         <h1 className="bg-linear-to-r from-green-400 to-cyan-400 bg-clip-text text-2xl font-black italic tracking-tighter text-transparent">
           FITNESS & DIET

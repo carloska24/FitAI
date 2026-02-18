@@ -40,7 +40,28 @@ body {
   background:
     radial-gradient(70% 50% at 8% -2%, rgba(52, 211, 153, 0.16), transparent 55%),
     radial-gradient(60% 45% at 96% 2%, rgba(56, 189, 248, 0.15), transparent 58%),
-    linear-gradient(160deg, #08101a 0%, #0a111c 46%, #0d1623 100%);
+    linear-gradient(160deg, #08101a 0%, #0a111c 46%, #0d1623 100%),
+    url('/textures/app-material-soft-color.png?v=1');
+  background-size:
+    auto,
+    auto,
+    auto,
+    cover;
+  background-position:
+    center,
+    center,
+    center,
+    center;
+  background-repeat:
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat;
+  background-blend-mode:
+    screen,
+    screen,
+    normal,
+    soft-light;
   border: 1px solid rgba(140, 173, 219, 0.08);
 }
 
